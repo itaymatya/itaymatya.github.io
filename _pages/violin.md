@@ -53,6 +53,6 @@ _styles: |
     src="{{ '/assets/html/violin-lab.html' | relative_url }}"
     title="Violin training laboratory"
     loading="eager"
-    allow="autoplay"
+    allow="autoplay; microphone"
   ></iframe>
 </div>

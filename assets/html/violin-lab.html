@@ -172,6 +172,125 @@
       html[lang="he"] body {
         direction: rtl;
       }
+
+      /* Live tuner */
+      .tuner-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        margin-bottom: 0.75rem;
+      }
+      .tuner-start {
+        min-height: 48px;
+        padding: 0.6rem 1.4rem;
+        border-radius: 0.75rem;
+        background: #15803d;
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 800;
+      }
+      .tuner-start.is-on {
+        background: #b91c1c;
+      }
+      .tuner-targets {
+        display: grid;
+        grid-template-columns: 1.4fr repeat(4, 1fr);
+        gap: 0.4rem;
+        margin-bottom: 0.75rem;
+      }
+      .tuner-target {
+        min-height: 48px;
+        padding: 0.3rem;
+        border-radius: 0.75rem;
+        font-size: 1.05rem;
+        font-weight: 800;
+      }
+      .tuner-target[aria-pressed="true"] {
+        background: var(--accent-gold);
+        border-color: var(--accent-gold);
+        color: var(--bg-primary);
+      }
+      .tuner-screen {
+        padding: 1rem;
+        border-radius: 1rem;
+        background: #3f3f46;
+        color: #fff;
+        text-align: center;
+        transition: background-color 0.12s;
+      }
+      .tuner-screen[data-state="good"] {
+        background: #15803d;
+      }
+      .tuner-screen[data-state="near"] {
+        background: #b45309;
+      }
+      .tuner-screen[data-state="far"] {
+        background: #b91c1c;
+      }
+      .tuner-note {
+        font-size: clamp(4.5rem, 20vw, 8rem);
+        font-weight: 900;
+        line-height: 1.1;
+      }
+      .tuner-hz {
+        font-size: clamp(1.8rem, 7vw, 2.75rem);
+        font-weight: 800;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+      .tuner-status {
+        min-height: 2.2rem;
+        font-size: 1.4rem;
+        font-weight: 800;
+      }
+      .tuner-target-line {
+        font-size: 1rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .tuner-meter {
+        position: relative;
+        height: 64px;
+        margin: 0.75rem 0 0.35rem;
+        border: 3px solid #fff;
+        border-radius: 0.75rem;
+        background: #18181b;
+        overflow: hidden;
+      }
+      .tuner-zone {
+        position: absolute;
+        inset-block: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #22c55e;
+      }
+      .tuner-needle {
+        position: absolute;
+        inset-block: 0;
+        left: 50%;
+        width: 10px;
+        margin-left: -5px;
+        border-radius: 5px;
+        background: #fff;
+        box-shadow: 0 0 0 3px #18181b;
+        transition: left 0.08s linear;
+      }
+      .tuner-ends {
+        display: flex;
+        justify-content: space-between;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .tuner-error {
+        margin-top: 0.75rem;
+        padding: 0.75rem;
+        border-radius: 0.75rem;
+        background: #b91c1c;
+        color: #fff;
+        font-weight: 700;
+      }
     </style>
   </head>
   <body class="min-h-screen p-3 md:p-5" dir="rtl">
@@ -221,6 +340,30 @@
           </button>
         </div>
       </header>
+
+      <!-- Live tuner: shows the note the microphone hears and its distance from the target -->
+      <section id="tuner" class="card p-4 md:p-5" aria-labelledby="tunerTitle">
+        <div class="tuner-controls">
+          <h2 id="tunerTitle" class="text-lg md:text-xl font-extrabold"></h2>
+          <button type="button" id="tunerStartBtn" class="tuner-start"></button>
+        </div>
+        <div id="tunerTargets" class="tuner-targets" role="group"></div>
+        <div id="tunerScreen" class="tuner-screen" data-state="idle">
+          <div id="tunerNote" class="tuner-note" dir="ltr">—</div>
+          <div id="tunerHz" class="tuner-hz" dir="ltr">— Hz</div>
+          <div class="tuner-meter" dir="ltr" aria-hidden="true">
+            <div id="tunerZone" class="tuner-zone"></div>
+            <div id="tunerNeedle" class="tuner-needle" hidden></div>
+          </div>
+          <div class="tuner-ends" dir="ltr">
+            <span id="tunerLow"></span>
+            <span id="tunerHigh"></span>
+          </div>
+          <div id="tunerStatus" class="tuner-status"></div>
+          <div id="tunerTargetLine" class="tuner-target-line"></div>
+        </div>
+        <div id="tunerError" class="tuner-error" role="alert" hidden></div>
+      </section>
 
       <!-- 2. בחירת סולם / תרגיל -->
       <section class="card p-4 md:p-5">
@@ -1916,6 +2059,324 @@
         },
       };
 
+      /**
+       * ============================================================================
+       * Live tuner (microphone pitch detection)
+       * ============================================================================
+       */
+      const TUNER_TEXT = {
+        he: {
+          title: "🎤 כיוון חי",
+          start: "הפעל מיקרופון",
+          stop: "עצור",
+          auto: "כל תו",
+          targets: "תו מטרה",
+          low: "נמוך",
+          high: "גבוה",
+          tooLow: "נמוך מדי",
+          tooHigh: "גבוה מדי",
+          good: "מדויק ✓",
+          cents: "סנט",
+          target: "מטרה",
+          idle: "הפעל את המיקרופון ונגן",
+          listening: "מקשיב… נגן תו",
+          denied: "הגישה למיקרופון נחסמה. אפשר אותה בהגדרות האתר בדפדפן ונסה שוב.",
+          missing: "לא נמצא מיקרופון. חבר מיקרופון ונסה שוב.",
+          failed: "לא ניתן להפעיל את המיקרופון. ודא שאפליקציה אחרת לא משתמשת בו ונסה שוב.",
+          notes: ["דו", "דו♯", "רה", "מי♭", "מי", "פה", "פה♯", "סול", "סול♯", "לה", "סי♭", "סי"],
+        },
+        en: {
+          title: "🎤 Live tuner",
+          start: "Start microphone",
+          stop: "Stop",
+          auto: "Any note",
+          targets: "Target note",
+          low: "Low",
+          high: "High",
+          tooLow: "Too low",
+          tooHigh: "Too high",
+          good: "In tune ✓",
+          cents: "cents",
+          target: "Target",
+          idle: "Start the microphone and play",
+          listening: "Listening… play a note",
+          denied: "Microphone access is blocked. Allow it in your browser's site settings, then try again.",
+          missing: "No microphone found. Connect one, then try again.",
+          failed: "The microphone could not start. Check that no other app is using it, then try again.",
+          notes: ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"],
+        },
+        ru: {
+          title: "🎤 Живой тюнер",
+          start: "Включить микрофон",
+          stop: "Стоп",
+          auto: "Любая нота",
+          targets: "Целевая нота",
+          low: "Ниже",
+          high: "Выше",
+          tooLow: "Слишком низко",
+          tooHigh: "Слишком высоко",
+          good: "Точно ✓",
+          cents: "центов",
+          target: "Цель",
+          idle: "Включите микрофон и играйте",
+          listening: "Слушаю… сыграйте ноту",
+          denied: "Доступ к микрофону заблокирован. Разрешите его в настройках сайта и попробуйте снова.",
+          missing: "Микрофон не найден. Подключите его и попробуйте снова.",
+          failed: "Не удалось включить микрофон. Проверьте, не занят ли он другим приложением, и попробуйте снова.",
+          notes: ["До", "До♯", "Ре", "Ми♭", "Ми", "Фа", "Фа♯", "Соль", "Соль♯", "Ля", "Си♭", "Си"],
+        },
+      };
+
+      // Returns the fundamental frequency in Hz, or null for silence and noise.
+      // Uses the normalized square difference function (McLeod pitch method).
+      function detectPitch(samples, sampleRate) {
+        const minLag = Math.floor(sampleRate / 3000);
+        const maxLag = Math.ceil(sampleRate / 120);
+        const size = samples.length - maxLag - 1;
+
+        let mean = 0;
+        for (let i = 0; i < samples.length; i++) mean += samples[i];
+        mean /= samples.length;
+        const x = samples.map((value) => value - mean);
+
+        let headEnergy = 0;
+        for (let i = 0; i < size; i++) headEnergy += x[i] * x[i];
+        if (Math.sqrt(headEnergy / size) < 0.002) return null;
+
+        const nsdf = new Float32Array(maxLag + 2);
+        let lagEnergy = headEnergy;
+        for (let lag = 0; lag < nsdf.length; lag++) {
+          let correlation = 0;
+          for (let i = 0; i < size; i++) correlation += x[i] * x[i + lag];
+          nsdf[lag] = (2 * correlation) / (headEnergy + lagEnergy || 1);
+          if (lag + size < x.length) lagEnergy += x[lag + size] ** 2 - x[lag] ** 2;
+        }
+
+        // Keep the highest point of each positive hump after the first zero crossing.
+        const peaks = [];
+        let lag = 1;
+        while (lag <= maxLag && nsdf[lag] > 0) lag++;
+        let best = 0;
+        for (; lag <= maxLag; lag++) {
+          if (nsdf[lag] > 0 && nsdf[lag] > nsdf[best || lag - 1]) best = lag;
+          if (nsdf[lag] <= 0 && best) {
+            peaks.push(best);
+            best = 0;
+          }
+        }
+        if (best && best < maxLag) peaks.push(best);
+
+        const strongest = Math.max(0, ...peaks.map((peak) => nsdf[peak]));
+        if (strongest < 0.85) return null;
+        const first = peaks.find((peak) => peak >= minLag && nsdf[peak] >= strongest * 0.92);
+        if (!first) return null;
+
+        const refine = (peak) => {
+          const [a, b, c] = [nsdf[peak - 1], nsdf[peak], nsdf[peak + 1]];
+          const curve = a - 2 * b + c;
+          return curve < 0 ? peak + (a - c) / (2 * curve) : peak;
+        };
+
+        // Measuring across several periods makes high notes more precise.
+        let period = refine(first);
+        for (let count = 2; (count + 0.5) * period < maxLag; count++) {
+          let peak = Math.round(count * period);
+          while (nsdf[peak + 1] > nsdf[peak] && peak < maxLag) peak++;
+          while (nsdf[peak - 1] > nsdf[peak]) peak--;
+          const next = refine(peak) / count;
+          if (nsdf[peak] < 0.8 || Math.abs(next / period - 1) > 0.02) break;
+          period = next;
+        }
+        return sampleRate / period;
+      }
+
+      const tuner = {
+        ctx: null,
+        stream: null,
+        analyser: null,
+        buffer: null,
+        timer: 0,
+        request: 0,
+        state: "off", // 'off' | 'starting' | 'on'
+        target: null, // MIDI number of a chosen string, or null for the nearest note
+        note: null,
+        recent: [],
+        frequency: null,
+        lastHeard: 0,
+        error: null,
+
+        async start() {
+          const request = ++this.request;
+          this.state = "starting";
+          this.error = null;
+          this.render();
+          let stream;
+          try {
+            if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone API unavailable");
+            // Voice processing distorts sustained notes, so it is switched off.
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+            });
+            if (request !== this.request) {
+              stream.getTracks().forEach((track) => track.stop());
+              return;
+            }
+            this.stream = stream;
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            this.analyser = this.ctx.createAnalyser();
+            this.analyser.fftSize = 4096;
+            this.buffer = new Float32Array(this.analyser.fftSize);
+            const mute = this.ctx.createGain();
+            mute.gain.value = 0;
+            this.ctx.createMediaStreamSource(stream).connect(this.analyser);
+            this.analyser.connect(mute);
+            mute.connect(this.ctx.destination);
+            stream.getAudioTracks()[0].addEventListener("ended", () => {
+              if (this.stream === stream) this.stop("failed");
+            });
+            await this.ctx.resume();
+            if (request !== this.request) return;
+            this.state = "on";
+            this.render();
+            this.timer = setInterval(() => this.tick(), 40);
+          } catch (error) {
+            if (request !== this.request) return;
+            console.warn(error);
+            this.stop(error.name === "NotAllowedError" ? "denied" : error.name === "NotFoundError" ? "missing" : "failed");
+          }
+        },
+
+        stop(error = null) {
+          this.request++;
+          clearInterval(this.timer);
+          this.stream?.getTracks().forEach((track) => track.stop());
+          this.ctx?.close();
+          this.stream = this.ctx = this.analyser = null;
+          this.state = "off";
+          this.error = error;
+          this.clearPitch();
+          this.render();
+        },
+
+        clearPitch() {
+          this.recent = [];
+          this.frequency = null;
+          this.note = null;
+        },
+
+        tick() {
+          this.analyser.getFloatTimeDomainData(this.buffer);
+          this.hear(detectPitch(this.buffer, this.ctx.sampleRate), performance.now());
+        },
+
+        hear(frequency, time) {
+          if (frequency) {
+            // A new note replaces the history; one stray reading does not move the needle.
+            const previous = this.recent[this.recent.length - 1];
+            if (previous && Math.abs(1200 * Math.log2(frequency / previous)) > 80) this.recent = [];
+            this.recent.push(frequency);
+            if (this.recent.length > 5) this.recent.shift();
+            if (this.recent.length < 2) return;
+            this.frequency = [...this.recent].sort((a, b) => a - b)[Math.floor(this.recent.length / 2)];
+            this.lastHeard = time;
+            this.render();
+          } else if (this.frequency && time - this.lastHeard > 1000) {
+            this.clearPitch();
+            this.render();
+          }
+        },
+
+        setTarget(midi) {
+          this.target = midi;
+          this.note = null;
+          this.render();
+        },
+
+        render() {
+          const t = TUNER_TEXT[currentLanguage];
+          const el = (id) => document.getElementById(id);
+          const name = (midi) => t.notes[midi % 12];
+          const on = this.state !== "off";
+
+          setText("tunerTitle", t.title);
+          setText("tunerStartBtn", on ? t.stop : t.start);
+          el("tunerStartBtn").classList.toggle("is-on", on);
+          setText("tunerLow", `◀ ${t.low}`);
+          setText("tunerHigh", `${t.high} ▶`);
+          el("tunerTargets").setAttribute("aria-label", t.targets);
+          document.querySelectorAll(".tuner-target").forEach((button) => {
+            const midi = button.dataset.midi ? Number(button.dataset.midi) : null;
+            button.textContent = midi === null ? t.auto : name(midi);
+            button.setAttribute("aria-pressed", String(midi === this.target));
+          });
+          el("tunerError").hidden = !this.error;
+          setText("tunerError", this.error ? t[this.error] : "");
+
+          const a4 = audioEngine.a4Freq;
+          let target = this.target;
+          let heardMidi = null;
+          if (this.frequency) {
+            const exact = 69 + 12 * Math.log2(this.frequency / a4);
+            heardMidi = Math.round(exact);
+            // Hold the current note slightly past the halfway point so it does not flicker.
+            if (this.note === null || Math.abs(exact - this.note) > 0.6) this.note = heardMidi;
+            if (target === null) target = heardMidi = this.note;
+          }
+
+          // A chosen string can start far off, so its meter covers four semitones.
+          const range = this.target === null ? 50 : 400;
+          const position = (cents) => {
+            const ratio = Math.min(1, Math.abs(cents) / range);
+            return Math.sign(cents) * (this.target === null ? ratio : Math.sqrt(ratio)) * 47;
+          };
+          el("tunerZone").style.width = `${position(5) * 2}%`;
+          setText(
+            "tunerTargetLine",
+            target === null ? "" : `${t.target}: ${name(target)} · \u2066${audioEngine.midiToFreq(target).toFixed(1)} Hz\u2069`
+          );
+
+          if (!this.frequency) {
+            el("tunerScreen").dataset.state = "idle";
+            el("tunerNeedle").hidden = true;
+            setText("tunerNote", "—");
+            setText("tunerHz", "— Hz");
+            setText("tunerStatus", this.state === "on" ? t.listening : t.idle);
+            return;
+          }
+
+          const cents = 1200 * Math.log2(this.frequency / audioEngine.midiToFreq(target));
+          const distance = Math.abs(cents);
+          el("tunerScreen").dataset.state = distance <= 5 ? "good" : distance <= 20 ? "near" : "far";
+          el("tunerNeedle").hidden = false;
+          el("tunerNeedle").style.left = `${50 + position(cents)}%`;
+          setText("tunerNote", name(heardMidi));
+          setText("tunerHz", `${this.frequency.toFixed(1)} Hz`);
+          const amount = `\u2066${cents > 0 ? "+" : "−"}${Math.round(distance)}\u2069 ${t.cents}`;
+          setText("tunerStatus", distance <= 5 ? t.good : `${cents < 0 ? t.tooLow : t.tooHigh} · ${amount}`);
+        },
+
+        setup() {
+          [null, 55, 62, 69, 76].forEach((midi) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "tuner-target inset-box";
+            if (midi !== null) button.dataset.midi = midi;
+            button.addEventListener("click", () => this.setTarget(midi));
+            document.getElementById("tunerTargets").appendChild(button);
+          });
+          document.getElementById("tunerStartBtn").addEventListener("click", () => {
+            if (this.state === "off") this.start();
+            else this.stop();
+          });
+          document.getElementById("tuningToggle").addEventListener("click", () => this.render());
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && this.state === "on") this.ctx.resume();
+          });
+        },
+      };
+
+      tuner.setup();
+
       function setText(elementId, text) {
         const element = document.getElementById(elementId);
         if (element) {
@@ -1962,6 +2423,8 @@
         setText("pianoCreditPrefix", t.pianoCreditPrefix);
         setText("pianoCreditBy", t.pianoCreditBy);
         setText("pianoCreditSource", t.pianoCreditSource);
+
+        tuner.render();
 
         const exerciseNames = {
           en: ["G Major", "G Natural Minor", "G Harmonic Minor", "G Melodic Minor", "G Major Arpeggio", "G Minor Arpeggio"],
