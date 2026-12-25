@@ -1,8 +1,8 @@
 // Nav overrides: rectangle-style tabs for Projects and Violin
 
-.navbar-nav a.nav-link[href*="project"],
-.navbar-nav .nav-item a[href*="project"],
-.navbar .nav-link[href*="project"] {
+#navbar .navbar-nav a.nav-link[href*="project"],
+#navbar .navbar-nav .nav-item a[href*="project"],
+#navbar .nav-link[href*="project"] {
   background-color: #6f42c1 !important;
   color: #ffffff !important;
   border-radius: 6px;
@@ -25,9 +25,9 @@
 }
 
 // Hover states
-.navbar-nav a.nav-link[href*="project"]:hover,
-.navbar-nav .nav-item a[href*="project"]:hover,
-.navbar .nav-link[href*="project"]:hover {
+#navbar .navbar-nav a.nav-link[href*="project"]:hover,
+#navbar .navbar-nav .nav-item a[href*="project"]:hover,
+#navbar .nav-link[href*="project"]:hover {
   background-color: #5a32a3 !important;
   color: #ffffff !important;
   text-decoration: none;
@@ -42,8 +42,8 @@
 }
 
 // Ensure visibility
-.navbar-nav .nav-item a[href*="project"],
-.navbar-nav a.nav-link[href*="project"],
+#navbar .navbar-nav .nav-item a[href*="project"],
+#navbar .navbar-nav a.nav-link[href*="project"],
 .navbar-nav .nav-item a.violin-nav-link,
 .navbar-nav a.violin-nav-link {
   display: inline-block !important;
