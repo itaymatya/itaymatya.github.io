@@ -1,4 +1,5 @@
 ---
+published: false # sample content from the theme
 layout: post
 title: a post with image galleries
 date: 2024-12-04 01:59:00

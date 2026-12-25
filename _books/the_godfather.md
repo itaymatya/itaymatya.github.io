@@ -1,4 +1,5 @@
 ---
+published: false # sample content from the theme
 layout: book-review
 title: The Godfather
 author: Mario Puzo
