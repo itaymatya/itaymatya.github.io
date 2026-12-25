@@ -753,7 +753,8 @@
             { midi: 75, fileName: "Ds5.mp3", frequency: 623.7 },
             { midi: 78, fileName: "Fs5.mp3", frequency: 741.9 },
           ];
-          // One bowed recording per note, already corrected to A = 440 Hz.
+          // One clean bowed note per pitch, exactly in tune at A = 440 Hz.
+          // When the files change, raise the version in loadViolinSample so browsers do not keep the old ones.
           this.violinSamples = [
             [55, "G3"],
             [57, "A3"],
@@ -801,7 +802,7 @@
           if (this.violinSampleCache.has(fileName)) return Promise.resolve(this.violinSampleCache.get(fileName));
           if (this.violinSampleLoads.has(fileName)) return this.violinSampleLoads.get(fileName);
 
-          const sampleLoad = fetch(`../audio/violin-notes/${fileName}`)
+          const sampleLoad = fetch(`../audio/violin-notes/${fileName}?v=2`)
             .then((response) => {
               if (!response.ok) throw new Error(`Violin sample unavailable: ${fileName}`);
               return response.arrayBuffer();
@@ -829,11 +830,11 @@
           return instrumentMode === "piano" ? this.preloadPianoNotes(midis) : this.preloadViolinNotes(midis);
         }
 
-        // The recordings have no room sound, so the violin gets a light, short reverb.
+        // The notes have no room sound. The reverb is very short so one note does not blur into the next.
         getViolinBus() {
           if (this.violinBus) return this.violinBus;
           const { sampleRate } = this.ctx;
-          const impulse = this.ctx.createBuffer(2, Math.floor(sampleRate * 0.9), sampleRate);
+          const impulse = this.ctx.createBuffer(2, Math.floor(sampleRate * 0.25), sampleRate);
           for (let channel = 0; channel < 2; channel++) {
             const data = impulse.getChannelData(channel);
             let smoothed = 0;
@@ -845,7 +846,7 @@
           const reverb = this.ctx.createConvolver();
           reverb.buffer = impulse;
           const wet = this.ctx.createGain();
-          wet.gain.value = 0.22;
+          wet.gain.value = 0.1;
           this.violinBus = this.ctx.createGain();
           this.violinBus.connect(this.ctx.destination);
           this.violinBus.connect(reverb);
@@ -945,14 +946,14 @@
           const { fileName, frequency } = this.getClosestViolinSample(midi);
           const { buffer, onset } = this.violinSampleCache.get(fileName) || (await this.loadViolinSample(fileName));
           const rate = this.midiToFreq(midi) / frequency;
-          const release = last ? 0.3 : 0.09;
+          const release = last ? 0.2 : 0.03;
           const spare = buffer.duration - onset - (durationSec + release) * rate;
           this.startVoice({
             buffer,
             rate,
             offset: onset + (legato ? Math.max(0, Math.min(0.16, spare)) : 0),
             level: 0.9,
-            attack: legato ? 0.06 : 0.015,
+            attack: legato ? 0.03 : 0.015,
             release,
             durationSec,
             startTime: Math.max(startTime, this.ctx.currentTime),
