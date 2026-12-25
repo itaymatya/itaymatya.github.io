@@ -172,6 +172,172 @@
       html[lang="he"] body {
         direction: rtl;
       }
+
+      /* Live tuner */
+      .tuner-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        margin-bottom: 0.75rem;
+      }
+      .tuner-start {
+        min-height: 48px;
+        padding: 0.6rem 1.6rem;
+        border-radius: 999px;
+        background: #15803d;
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 800;
+      }
+      .tuner-start.is-on {
+        background: #b91c1c;
+      }
+      .tuner-start:focus-visible,
+      .tuner-target:focus-visible {
+        outline: 3px solid var(--accent-gold);
+        outline-offset: 2px;
+      }
+      .tuner-dial {
+        --tuner-color: #71717a;
+        position: relative;
+        width: min(100%, 400px);
+        margin: 0.5rem auto 0;
+        color: #fff;
+      }
+      .tuner-dial[data-state="good"] {
+        --tuner-color: #22c55e;
+      }
+      .tuner-dial[data-state="near"] {
+        --tuner-color: #fbbf24;
+      }
+      .tuner-dial[data-state="far"] {
+        --tuner-color: #ff5c5c;
+      }
+      .tuner-dial svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .tuner-rim {
+        fill: #17120f;
+        stroke: var(--border-color);
+        stroke-width: 2;
+      }
+      .tuner-track,
+      .tuner-zone,
+      .tuner-arc {
+        fill: none;
+        stroke-width: 16;
+        stroke-linecap: round;
+      }
+      .tuner-track {
+        stroke: #3a302a;
+      }
+      .tuner-zone {
+        stroke: #15803d;
+      }
+      .tuner-arc {
+        stroke: var(--tuner-color);
+      }
+      .tuner-ticks line {
+        stroke: #a8a29e;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+      }
+      .tuner-ends text {
+        fill: #d6d3d1;
+        font-size: 28px;
+        font-weight: 700;
+        text-anchor: middle;
+      }
+      .tuner-needle {
+        transform-origin: 200px 200px;
+        transition: transform 0.09s linear;
+      }
+      .tuner-needle circle {
+        fill: #fff;
+        stroke: var(--tuner-color);
+        stroke-width: 6;
+      }
+      .tuner-readout {
+        position: absolute;
+        inset: 21% 16% 12%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .tuner-note {
+        display: flex;
+        align-items: baseline;
+        color: var(--tuner-color);
+        font-size: clamp(3.6rem, 19vw, 5.6rem);
+        font-weight: 900;
+        line-height: 1.05;
+      }
+      .tuner-note.is-long {
+        font-size: clamp(2.6rem, 14vw, 4.2rem);
+      }
+      .tuner-dial[data-state="idle"] .tuner-note {
+        color: #a8a29e;
+      }
+      .tuner-octave {
+        margin-inline-start: 0.08em;
+        font-size: 0.5em;
+      }
+      .tuner-hz {
+        font-size: clamp(1.5rem, 7vw, 2rem);
+        font-weight: 800;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+      }
+      .tuner-status {
+        min-height: 3.1em;
+        font-size: clamp(1rem, 4.4vw, 1.2rem);
+        font-weight: 700;
+        line-height: 1.35;
+      }
+      .tuner-info {
+        min-height: 3.2rem;
+        margin: 0.5rem 0 0.75rem;
+        text-align: center;
+        font-size: 1.05rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .tuner-targets {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.4rem;
+      }
+      .tuner-target {
+        min-width: 54px;
+        min-height: 54px;
+        padding: 0 0.5rem;
+        border-radius: 999px;
+        font-size: 1.1rem;
+        font-weight: 800;
+      }
+      .tuner-target .tuner-octave {
+        font-size: 0.75em;
+      }
+      .tuner-target[aria-pressed="true"] {
+        background: var(--accent-gold);
+        border-color: var(--accent-gold);
+        color: var(--bg-primary);
+      }
+      .tuner-error {
+        margin-top: 0.75rem;
+        padding: 0.75rem 1rem;
+        border-radius: 1rem;
+        background: #b91c1c;
+        color: #fff;
+        font-weight: 700;
+      }
     </style>
   </head>
   <body class="min-h-screen p-3 md:p-5" dir="rtl">
@@ -221,6 +387,39 @@
           </button>
         </div>
       </header>
+
+      <!-- Live tuner: shows the note the microphone hears and its distance from the target -->
+      <section id="tuner" class="card p-4 md:p-5" aria-labelledby="tunerTitle">
+        <div class="tuner-controls">
+          <h2 id="tunerTitle" class="text-lg md:text-xl font-extrabold"></h2>
+          <button type="button" id="tunerStartBtn" class="tuner-start"></button>
+        </div>
+        <div id="tunerDial" class="tuner-dial" data-state="idle">
+          <svg viewBox="0 0 400 400" aria-hidden="true">
+            <circle class="tuner-rim" cx="200" cy="200" r="197" />
+            <path id="tunerTrack" class="tuner-track" />
+            <path id="tunerZone" class="tuner-zone" />
+            <path id="tunerArc" class="tuner-arc" />
+            <g id="tunerTicks" class="tuner-ticks"></g>
+            <g class="tuner-ends">
+              <text x="72" y="318">♭</text>
+              <text x="328" y="318">♯</text>
+            </g>
+            <g id="tunerNeedle" class="tuner-needle"><circle cx="200" cy="34" r="14" /></g>
+          </svg>
+          <div class="tuner-readout">
+            <div id="tunerNote" class="tuner-note"></div>
+            <div id="tunerHz" class="tuner-hz" dir="ltr"></div>
+            <div id="tunerStatus" class="tuner-status"></div>
+          </div>
+        </div>
+        <div class="tuner-info">
+          <div id="tunerTargetLine"></div>
+          <div id="tunerFinger"></div>
+        </div>
+        <div id="tunerTargets" class="tuner-targets" role="group"></div>
+        <div id="tunerError" class="tuner-error" role="alert" hidden></div>
+      </section>
 
       <!-- 2. בחירת סולם / תרגיל -->
       <section class="card p-4 md:p-5">
@@ -292,6 +491,13 @@
               <span id="pianoCreditBy">מאת Alexander Holm ·</span>
               <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer" class="underline">CC BY 3.0</a>
               <span id="pianoCreditSource">(דגימות MP3 דרך Tone.js)</span>
+            </p>
+
+            <p class="basis-full text-[10px]" style="color: var(--text-secondary)">
+              <span id="violinCreditPrefix">דגימות כינור:</span>
+              <a href="https://theremin.music.uiowa.edu/MISviolin2012.html" target="_blank" rel="noopener noreferrer" class="underline">
+                University of Iowa Electronic Music Studios
+              </a>
             </p>
 
             <!-- מתג לופ רציף -->
@@ -528,9 +734,10 @@
           this.instrumentMode = "violin";
           this.droneNodes = null;
           this.droneType = "off"; // 'off' | 'sol' | 're'
-          this.sampleCache = new Map();
-          this.sampleLoads = new Map();
-          this.sampleGains = new Map();
+          this.violinSampleCache = new Map();
+          this.violinSampleLoads = new Map();
+          this.voices = new Set();
+          this.violinBus = null;
           this.pianoSampleCache = new Map();
           this.pianoSampleLoads = new Map();
           this.pianoSampleGains = new Map();
@@ -546,29 +753,30 @@
             { midi: 75, fileName: "Ds5.mp3", frequency: 623.7 },
             { midi: 78, fileName: "Fs5.mp3", frequency: 741.9 },
           ];
-          // Measured sample fundamentals let playback correct tuning and filename mismatches.
+          // One bowed recording per note, already corrected to A = 440 Hz.
           this.violinSamples = [
-            { midi: 55, fileName: "G3.mp3", frequency: 196.712 },
-            { midi: 57, fileName: "A3.mp3", frequency: 220.601 },
-            { midi: 59, fileName: "B3.mp3", frequency: 248.082 },
-            { midi: 60, fileName: "C4.mp3", frequency: 263.478 },
-            { midi: 62, fileName: "D4.mp3", frequency: 295.521 },
-            { midi: 64, fileName: "E4.mp3", frequency: 331.14 },
-            { midi: 65, fileName: "F4.mp3", frequency: 350.991 },
-            { midi: 67, fileName: "G4.mp3", frequency: 391.52 },
-            { midi: 69, fileName: "A4.mp3", frequency: 440.649 },
-            { midi: 72, fileName: "C5.mp3", frequency: 525.191 },
-            { midi: 74, fileName: "D5.mp3", frequency: 589.524 },
-            { midi: 76, fileName: "E5.mp3", frequency: 661.684 },
-            { midi: 77, fileName: "F5.mp3", frequency: 699.969 },
-            { midi: 80, fileName: "G5.mp3", frequency: 830.893 }, // This recording's root is G#5.
-            { midi: 81, fileName: "A5.mp3", frequency: 882.328 },
-            { midi: 83, fileName: "B5.mp3", frequency: 987.188 },
-            { midi: 84, fileName: "C6.mp3", frequency: 1052.869 },
-            { midi: 86, fileName: "D6.mp3", frequency: 1178.074 },
-            { midi: 88, fileName: "E6.mp3", frequency: 1325.536 },
-            { midi: 91, fileName: "G6.mp3", frequency: 1573.586 },
-          ];
+            [55, "G3"],
+            [57, "A3"],
+            [58, "As3"],
+            [59, "B3"],
+            [60, "C4"],
+            [62, "D4"],
+            [63, "Ds4"],
+            [64, "E4"],
+            [65, "F4"],
+            [66, "Fs4"],
+            [67, "G4"],
+            [69, "A4"],
+            [70, "As4"],
+            [71, "B4"],
+            [72, "C5"],
+            [74, "D5"],
+            [75, "Ds5"],
+            [76, "E5"],
+            [77, "F5"],
+            [78, "Fs5"],
+            [79, "G5"],
+          ].map(([midi, name]) => ({ midi, fileName: `${name}.mp3`, frequency: 440 * Math.pow(2, (midi - 69) / 12) }));
         }
 
         init() {
@@ -576,7 +784,7 @@
             const AudioContext = window.AudioContext || window.webkitAudioContext;
             this.ctx = new AudioContext();
           }
-          if (this.ctx.state === "suspended") {
+          if (this.ctx.state !== "running") {
             this.ctx.resume();
           }
         }
@@ -589,60 +797,99 @@
           return this.violinSamples.reduce((closest, sample) => (Math.abs(sample.midi - midi) < Math.abs(closest.midi - midi) ? sample : closest));
         }
 
-        getSampleNormalizationGain(buffer) {
-          const startFrame = Math.floor(buffer.sampleRate * 0.12);
-          const endFrame = Math.min(buffer.length, Math.floor(buffer.sampleRate * 0.42));
-          let sumSquares = 0;
-          let sampleCount = 0;
-          let peak = 0;
-
-          for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-            const samples = buffer.getChannelData(channel);
-            for (let frame = 0; frame < samples.length; frame++) {
-              const amplitude = Math.abs(samples[frame]);
-              peak = Math.max(peak, amplitude);
-              if (frame >= startFrame && frame < endFrame) {
-                sumSquares += amplitude * amplitude;
-                sampleCount++;
-              }
-            }
-          }
-
-          if (sampleCount === 0 || peak === 0) throw new Error("Cannot normalize a silent violin sample.");
-
-          const targetRms = 0.032;
-          const measuredRms = Math.sqrt(sumSquares / sampleCount);
-          return Math.min(targetRms / measuredRms, 0.95 / (0.72 * peak));
-        }
-
         loadViolinSample(fileName) {
-          if (this.sampleCache.has(fileName)) return Promise.resolve(this.sampleCache.get(fileName));
-          if (this.sampleLoads.has(fileName)) return this.sampleLoads.get(fileName);
+          if (this.violinSampleCache.has(fileName)) return Promise.resolve(this.violinSampleCache.get(fileName));
+          if (this.violinSampleLoads.has(fileName)) return this.violinSampleLoads.get(fileName);
 
-          const sampleLoad = fetch(`../audio/violin-samples/${fileName}`)
+          const sampleLoad = fetch(`../audio/violin-notes/${fileName}`)
             .then((response) => {
               if (!response.ok) throw new Error(`Violin sample unavailable: ${fileName}`);
               return response.arrayBuffer();
             })
             .then((data) => this.ctx.decodeAudioData(data))
             .then((buffer) => {
-              this.sampleGains.set(fileName, this.getSampleNormalizationGain(buffer));
-              this.sampleCache.set(fileName, buffer);
-              this.sampleLoads.delete(fileName);
-              return buffer;
+              // MP3 decoders add a little silence at the start, so find where the bow begins.
+              const onset = buffer.getChannelData(0).findIndex((value) => Math.abs(value) > 0.01) / buffer.sampleRate;
+              const sample = { buffer, onset: Math.max(0, onset) };
+              this.violinSampleCache.set(fileName, sample);
+              return sample;
             })
-            .catch((error) => {
-              this.sampleLoads.delete(fileName);
-              throw error;
-            });
+            .finally(() => this.violinSampleLoads.delete(fileName));
 
-          this.sampleLoads.set(fileName, sampleLoad);
+          this.violinSampleLoads.set(fileName, sampleLoad);
           return sampleLoad;
         }
 
         async preloadViolinNotes(midis) {
           const fileNames = new Set(midis.map((midi) => this.getClosestViolinSample(midi).fileName));
           await Promise.all([...fileNames].map((fileName) => this.loadViolinSample(fileName)));
+        }
+
+        preloadNotes(midis, instrumentMode) {
+          return instrumentMode === "piano" ? this.preloadPianoNotes(midis) : this.preloadViolinNotes(midis);
+        }
+
+        // The recordings have no room sound, so the violin gets a light, short reverb.
+        getViolinBus() {
+          if (this.violinBus) return this.violinBus;
+          const { sampleRate } = this.ctx;
+          const impulse = this.ctx.createBuffer(2, Math.floor(sampleRate * 0.9), sampleRate);
+          for (let channel = 0; channel < 2; channel++) {
+            const data = impulse.getChannelData(channel);
+            let smoothed = 0;
+            for (let i = 0; i < data.length; i++) {
+              smoothed += 0.35 * (Math.random() * 2 - 1 - smoothed);
+              data[i] = smoothed * Math.exp((-6 * i) / data.length);
+            }
+          }
+          const reverb = this.ctx.createConvolver();
+          reverb.buffer = impulse;
+          const wet = this.ctx.createGain();
+          wet.gain.value = 0.22;
+          this.violinBus = this.ctx.createGain();
+          this.violinBus.connect(this.ctx.destination);
+          this.violinBus.connect(reverb);
+          reverb.connect(wet);
+          wet.connect(this.ctx.destination);
+          return this.violinBus;
+        }
+
+        // Plays part of a recording with a fade at each end and remembers it so it can be stopped.
+        startVoice({ buffer, rate, offset, level, attack, release, durationSec, startTime, output }) {
+          const source = this.ctx.createBufferSource();
+          const gain = this.ctx.createGain();
+          const fadeStart = startTime + Math.max(durationSec, attack);
+          source.buffer = buffer;
+          source.playbackRate.value = rate;
+          gain.gain.setValueAtTime(0, startTime);
+          gain.gain.linearRampToValueAtTime(level, startTime + attack);
+          gain.gain.setValueAtTime(level, fadeStart);
+          gain.gain.linearRampToValueAtTime(0, fadeStart + release);
+          source.connect(gain);
+          gain.connect(output);
+          source.start(startTime, offset);
+          source.stop(fadeStart + release + 0.02);
+
+          const voice = { source, gain, level, startTime, attack };
+          this.voices.add(voice);
+          source.addEventListener("ended", () => {
+            this.voices.delete(voice);
+            gain.disconnect();
+          });
+        }
+
+        // Fades out everything that is sounding or already scheduled.
+        stopVoices(fadeSec = 0.08) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          this.voices.forEach(({ source, gain, level, startTime, attack }) => {
+            const current = startTime > now ? 0 : Math.min(gain.gain.value, level * Math.min(1, (now - startTime) / attack));
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setValueAtTime(current, now);
+            gain.gain.linearRampToValueAtTime(0, now + fadeSec);
+            source.stop(now + fadeSec + 0.02);
+          });
+          this.voices.clear();
         }
 
         getClosestPianoSample(midi) {
@@ -692,83 +939,59 @@
           await Promise.all([...fileNames].map((fileName) => this.loadPianoSample(fileName)));
         }
 
-        // Play a real bowed-violin recording. Near pitches are transposed by a small playback-rate adjustment.
-        async playViolinNote(midi, durationSec = 0.6, startTimeOffset = 0) {
-          this.init();
-          const sample = this.getClosestViolinSample(midi);
-
-          try {
-            const buffer = this.sampleCache.get(sample.fileName) || (await this.loadViolinSample(sample.fileName));
-            const sampleGain = this.sampleGains.get(sample.fileName);
-            if (sampleGain === undefined) throw new Error(`Missing gain calibration for violin sample: ${sample.fileName}`);
-            const now = this.ctx.currentTime + startTimeOffset;
-            const releaseSec = Math.min(0.18, Math.max(0.12, durationSec * 0.28));
-            const releaseStart = now + durationSec;
-            const noteEnd = releaseStart + releaseSec;
-            const attackSec = Math.min(0.04, durationSec * 0.24);
-
-            const source = this.ctx.createBufferSource();
-            const gain = this.ctx.createGain();
-            const filter = this.ctx.createBiquadFilter();
-            source.buffer = buffer;
-            source.playbackRate.setValueAtTime(this.midiToFreq(midi) / sample.frequency, now);
-            filter.type = "lowpass";
-            filter.frequency.value = 9000;
-            gain.gain.setValueAtTime(0.001 * sampleGain, now);
-            gain.gain.linearRampToValueAtTime(0.72 * sampleGain, now + attackSec);
-            gain.gain.setValueAtTime(0.62 * sampleGain, Math.max(now + attackSec, releaseStart));
-            gain.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
-            source.connect(filter);
-            filter.connect(gain);
-            gain.connect(this.ctx.destination);
-            source.start(now);
-            source.stop(noteEnd + 0.01);
-          } catch (error) {
-            console.warn(error);
-          }
+        // legato: the note grows out of the previous one, without a new bow attack.
+        // last: the note rings a little longer before it ends.
+        async playViolinNote(midi, durationSec, startTime, { legato, last }) {
+          const { fileName, frequency } = this.getClosestViolinSample(midi);
+          const { buffer, onset } = this.violinSampleCache.get(fileName) || (await this.loadViolinSample(fileName));
+          const rate = this.midiToFreq(midi) / frequency;
+          const release = last ? 0.3 : 0.09;
+          const spare = buffer.duration - onset - (durationSec + release) * rate;
+          this.startVoice({
+            buffer,
+            rate,
+            offset: onset + (legato ? Math.max(0, Math.min(0.16, spare)) : 0),
+            level: 0.9,
+            attack: legato ? 0.06 : 0.015,
+            release,
+            durationSec,
+            startTime: Math.max(startTime, this.ctx.currentTime),
+            output: this.getViolinBus(),
+          });
         }
 
-        async playPianoNote(midi, durationSec = 0.6, startTimeOffset = 0) {
-          this.init();
-          const sample = this.getClosestPianoSample(midi);
-
-          try {
-            const buffer = this.pianoSampleCache.get(sample.fileName) || (await this.loadPianoSample(sample.fileName));
-            const sampleGain = this.pianoSampleGains.get(sample.fileName);
-            if (sampleGain === undefined) throw new Error(`Missing gain calibration for piano sample: ${sample.fileName}`);
-            const now = this.ctx.currentTime + startTimeOffset;
-            const releaseStart = now + durationSec;
-            const releaseSec = Math.min(0.16, Math.max(0.1, durationSec * 0.24));
-            const noteEnd = releaseStart + releaseSec;
-            const attackSec = Math.min(0.008, durationSec * 0.1);
-            const source = this.ctx.createBufferSource();
-            const gain = this.ctx.createGain();
-            source.buffer = buffer;
-            source.playbackRate.setValueAtTime(this.midiToFreq(midi) / sample.frequency, now);
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.linearRampToValueAtTime(0.72 * sampleGain, now + attackSec);
-            gain.gain.setValueAtTime(0.62 * sampleGain, Math.max(now + attackSec, releaseStart));
-            gain.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
-            source.connect(gain);
-            gain.connect(this.ctx.destination);
-            source.start(now);
-            source.stop(noteEnd + 0.01);
-          } catch (error) {
-            console.warn(error);
-          }
+        async playPianoNote(midi, durationSec, startTime) {
+          const { fileName, frequency } = this.getClosestPianoSample(midi);
+          const buffer = this.pianoSampleCache.get(fileName) || (await this.loadPianoSample(fileName));
+          this.startVoice({
+            buffer,
+            rate: this.midiToFreq(midi) / frequency,
+            offset: 0,
+            level: 0.72 * this.pianoSampleGains.get(fileName),
+            attack: 0.004,
+            release: 0.35,
+            durationSec,
+            startTime: Math.max(startTime, this.ctx.currentTime),
+            output: this.ctx.destination,
+          });
         }
 
-        playNote(midi, durationSec = 0.6, startTimeOffset = 0) {
-          if (this.instrumentMode === "piano") {
-            return this.playPianoNote(midi, durationSec, startTimeOffset);
-          }
-          return this.playViolinNote(midi, durationSec, startTimeOffset);
+        // Schedules a note at an exact time on the audio clock.
+        scheduleNote(midi, durationSec, startTime, options = {}) {
+          const play = this.instrumentMode === "piano" ? this.playPianoNote : this.playViolinNote;
+          return play.call(this, midi, durationSec, startTime, options).catch((error) => console.warn(error));
+        }
+
+        // Plays one note now, in place of any note still sounding.
+        playNote(midi, durationSec = 0.6) {
+          this.init();
+          this.stopVoices();
+          return this.scheduleNote(midi, durationSec, this.ctx.currentTime, { last: true });
         }
 
         // נקישת מטרונום חדה (פעמה 1 מודגשת גבוהה, פעמות 2-4 רכות יותר, שמיניות עדינות)
-        playMetronomeClick(beatType = "regular", startTimeOffset = 0) {
-          this.init();
-          const now = this.ctx.currentTime + startTimeOffset;
+        playMetronomeClick(beatType, startTime) {
+          const now = Math.max(startTime, this.ctx.currentTime);
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
 
@@ -840,7 +1063,10 @@
           if (this.droneNodes && this.ctx) {
             const oldNodes = this.droneNodes;
             const now = this.ctx.currentTime;
-            oldNodes.gain.gain.linearRampToValueAtTime(0.0001, now + 0.2);
+            const level = oldNodes.gain.gain.value;
+            oldNodes.gain.gain.cancelScheduledValues(now);
+            oldNodes.gain.gain.setValueAtTime(level, now);
+            oldNodes.gain.gain.linearRampToValueAtTime(0, now + 0.2);
             setTimeout(() => {
               try {
                 oldNodes.osc1.stop();
@@ -1041,9 +1267,12 @@
       let currentSequence = [];
       let playStepIndex = 0;
       let countInRemaining = 0;
+      let hasScaleStarted = false; // the first note always waits for a main beat
+      let isScaleEnding = false; // the last note is scheduled and still sounding
       let cycleCount = 0;
       let globalTickCounter = 0; // סופר צעדים לסנכרון נוריות מטרונום
       let schedulerTimer = null;
+      const pendingVisuals = new Set();
       let nextEngineAudioTime = 0;
 
       // בניית רצף התווים בהתאם לכיוון הנבחר (עלייה וירידה / עלייה / ירידה)
@@ -1246,6 +1475,8 @@
        * 5. ציור שחיף הכינור הווירטואלי (סולפג' מלא)
        * ============================================================================
        */
+      let manualHighlightTimer = null;
+
       function renderFingerboard() {
         const svg = document.getElementById("violinFingerboard");
         const ex = EXERCISES[currentExerciseKey];
@@ -1344,8 +1575,9 @@
             if (posObj) {
               audioEngine.playNote(posObj.midi, 0.7);
               highlightFingerboardNote(posId);
-              updateLiveIllustration(posObj, posObj.solfege, "לחיצה ידנית");
-              setTimeout(() => {
+              updateLiveIllustration(posObj, localizeNoteName(posObj.solfege), "לחיצה ידנית");
+              clearTimeout(manualHighlightTimer);
+              manualHighlightTimer = setTimeout(() => {
                 if (!isScalePlaying) highlightFingerboardNote(null);
               }, 650);
             }
@@ -1433,89 +1665,120 @@
         return subdivision === 2 ? quarterMs / 2 : quarterMs;
       }
 
+      // Runs a screen update when the matching sound is heard.
+      function showAt(audioTime, update) {
+        const id = setTimeout(
+          () => {
+            pendingVisuals.delete(id);
+            update();
+          },
+          Math.max(0, (audioTime - audioEngine.ctx.currentTime) * 1000)
+        );
+        pendingVisuals.add(id);
+      }
+
+      function clearPendingVisuals() {
+        pendingVisuals.forEach((id) => clearTimeout(id));
+        pendingVisuals.clear();
+      }
+
       function startEngineLoop() {
-        clearTimeout(schedulerTimer);
+        const earliest = audioEngine.ctx.currentTime + 0.08;
+        nextEngineAudioTime = schedulerTimer ? Math.max(nextEngineAudioTime, earliest) : earliest;
+        clearInterval(schedulerTimer);
         globalTickCounter = 0;
-        nextEngineAudioTime = audioEngine.ctx.currentTime + 0.05;
-        runEngineTick();
+        schedulerTimer = setInterval(runEngine, 25);
+        runEngine();
       }
 
       function stopEngineLoopIfIdle() {
         if (!isScalePlaying && !isStandaloneMetroOn) {
-          clearTimeout(schedulerTimer);
+          clearInterval(schedulerTimer);
+          schedulerTimer = null;
+          clearPendingVisuals();
           document.querySelectorAll("#metronomeLeds .beat-led").forEach((led) => {
             led.classList.remove("active-accent", "active-regular");
           });
         }
       }
 
-      function runEngineTick() {
-        if (!isScalePlaying && !isStandaloneMetroOn) return;
+      // Notes and clicks are placed on the audio clock slightly ahead of time, so a busy screen cannot delay them.
+      // Browsers slow timers down in hidden tabs, which needs a longer lead.
+      function runEngine() {
+        const now = audioEngine.ctx.currentTime;
+        const lead = document.hidden ? 1.5 : 0.15;
+        if (nextEngineAudioTime < now) nextEngineAudioTime = now + 0.05;
+        while (schedulerTimer && nextEngineAudioTime < now + lead) {
+          const stepSec = getStepIntervalMs() / 1000;
+          scheduleTick(nextEngineAudioTime, stepSec);
+          globalTickCounter++;
+          nextEngineAudioTime += stepSec;
+        }
+      }
 
-        const stepMs = getStepIntervalMs();
-        const audioNow = audioEngine.ctx.currentTime;
-        if (nextEngineAudioTime < audioNow - 0.02) nextEngineAudioTime = audioNow + 0.03;
-        const tickAudioTime = nextEngineAudioTime;
-        const audioStartOffset = Math.max(0, tickAudioTime - audioNow);
+      function scheduleTick(time, stepSec) {
         const isMainBeat = subdivision === 1 || globalTickCounter % 2 === 0;
-        const beatNumberInBar = subdivision === 1 ? globalTickCounter % 4 : Math.floor(globalTickCounter / 2) % 4;
+        const beatNumberInBar = Math.floor(globalTickCounter / subdivision) % 4;
 
-        // 1. הפעלת קליק וויזואליות של מטרונום (אם פעיל או בזמן ספירה מקדימה)
+        // 1. קליק ונוריות מטרונום (אם פעיל או בזמן ספירה מקדימה)
         if (isMainBeat) {
           const isAccent = beatNumberInBar === 0;
-          flashMetronomeLed(beatNumberInBar, isAccent);
+          showAt(time, () => flashMetronomeLed(beatNumberInBar, isAccent));
           if (isStandaloneMetroOn || (isScalePlaying && countInRemaining > 0)) {
-            audioEngine.playMetronomeClick(isAccent ? "accent" : "regular", audioStartOffset);
+            audioEngine.playMetronomeClick(isAccent ? "accent" : "regular", time);
           }
         } else if (isStandaloneMetroOn) {
-          audioEngine.playMetronomeClick("sub", audioStartOffset);
+          audioEngine.playMetronomeClick("sub", time);
         }
 
-        // 2. לוגיקת נגינת סולם (ספירה מקדימה -> נגינת תווים -> לופ או עצירה)
-        if (isScalePlaying) {
-          if (countInRemaining > 0) {
-            // ספירה מקדימה של 4 פעמות לפני תחילת הנגינה
-            if (isMainBeat) {
-              const countNum = 5 - countInRemaining;
+        if (!isScalePlaying || isScaleEnding) return;
+
+        // 2. ספירה מקדימה של 4 פעמות לפני תחילת הנגינה
+        if (countInRemaining > 0) {
+          if (isMainBeat) {
+            const countNum = 5 - countInRemaining;
+            const firstString = currentSequence[0].stringName;
+            showAt(time, () => {
               document.getElementById("liveNoteName").textContent = `${countNum}`;
               document.getElementById("liveDirectionBadge").textContent = "ספירה מקדימה...";
-              document.getElementById("liveStatusSubtext").textContent = "הכן את הקשת על מיתר סול";
-              countInRemaining--;
-            }
-          } else {
-            // בדיקה אם הגענו לסוף הסולם
-            if (playStepIndex >= currentSequence.length) {
-              if (isLoopEnabled) {
-                playStepIndex = 0;
-                cycleCount++;
-                document.getElementById("cycleCounter").textContent = cycleCount;
-              } else {
-                stopScalePlayback();
-                if (!isStandaloneMetroOn) return;
-              }
-            }
-
-            if (isScalePlaying && playStepIndex < currentSequence.length) {
-              const item = currentSequence[playStepIndex];
-              const noteDurationSec = stepMs / 1000;
-
-              audioEngine.playNote(item.midi, noteDurationSec, audioStartOffset);
-              highlightSheetNote(playStepIndex);
-              highlightFingerboardNote(item.id);
-              updateLiveIllustration(item, item.displayLabel, `תו ${playStepIndex + 1} מתוך ${currentSequence.length}`, item.direction);
-
-              playStepIndex++;
-            }
+              document.getElementById("liveStatusSubtext").textContent = `הכן את הקשת על ${firstString}`;
+            });
+            countInRemaining--;
           }
+          return;
+        }
+        if (!hasScaleStarted && !isMainBeat) return;
+
+        // 3. סוף התרגיל: לופ או עצירה
+        if (playStepIndex >= currentSequence.length) {
+          if (!isLoopEnabled) {
+            isScaleEnding = true;
+            showAt(time, () => stopScalePlayback(false));
+            return;
+          }
+          playStepIndex = 0;
+          const cycle = ++cycleCount;
+          showAt(time, () => (document.getElementById("cycleCounter").textContent = cycle));
         }
 
-        globalTickCounter++;
-        nextEngineAudioTime = tickAudioTime + stepMs / 1000;
-        schedulerTimer = setTimeout(runEngineTick, stepMs);
+        // 4. נגינת התו הבא
+        const step = playStepIndex++;
+        const sequence = currentSequence;
+        const item = sequence[step];
+        const previous = hasScaleStarted ? sequence[step > 0 ? step - 1 : sequence.length - 1] : null;
+        const last = step === sequence.length - 1 && !isLoopEnabled;
+        hasScaleStarted = true;
+        audioEngine.scheduleNote(item.midi, stepSec, time, { legato: previous !== null && previous.midi !== item.midi, last });
+        showAt(time, () => {
+          highlightSheetNote(step);
+          highlightFingerboardNote(item.id);
+          updateLiveIllustration(item, item.displayLabel, `תו ${step + 1} מתוך ${sequence.length}`, item.direction);
+        });
       }
 
       async function startScalePlayback() {
         audioEngine.init();
+        audioEngine.stopVoices();
         const playbackRequest = ++scalePlaybackRequest;
         isScalePlaying = true;
 
@@ -1523,13 +1786,14 @@
         playBtn.classList.remove("bg-emerald-600", "hover:bg-emerald-500");
         playBtn.classList.add("bg-rose-600", "hover:bg-rose-500");
         document.getElementById("playIcon").textContent = "⏹";
-        document.getElementById("playText").textContent = "עצור נגינה";
+        document.getElementById("playText").textContent = I18N[currentLanguage].stopScale;
 
         const instrumentMode = audioEngine.instrumentMode;
         try {
-          const notes = currentSequence.map((item) => item.midi);
-          if (instrumentMode === "violin") await audioEngine.preloadViolinNotes(notes);
-          else await audioEngine.preloadPianoNotes(notes);
+          await audioEngine.preloadNotes(
+            currentSequence.map((item) => item.midi),
+            instrumentMode
+          );
         } catch (error) {
           if (playbackRequest !== scalePlaybackRequest) return;
           console.error(error);
@@ -1544,11 +1808,15 @@
         cycleCount = 1;
         document.getElementById("cycleCounter").textContent = cycleCount;
         countInRemaining = isCountInEnabled ? 4 : 0;
+        hasScaleStarted = false;
+        isScaleEnding = false;
         startEngineLoop();
       }
 
-      function stopScalePlayback() {
+      function stopScalePlayback(cutSound = true) {
         scalePlaybackRequest++;
+        clearPendingVisuals();
+        if (cutSound) audioEngine.stopVoices();
         isScalePlaying = false;
         playStepIndex = 0;
         countInRemaining = 0;
@@ -1557,7 +1825,7 @@
         playBtn.classList.remove("bg-rose-600", "hover:bg-rose-500");
         playBtn.classList.add("bg-emerald-600", "hover:bg-emerald-500");
         document.getElementById("playIcon").textContent = "▶";
-        document.getElementById("playText").textContent = "נגן סולם";
+        document.getElementById("playText").textContent = I18N[currentLanguage].playScale;
 
         highlightSheetNote(-1);
         highlightFingerboardNote(null);
@@ -1581,15 +1849,15 @@
         earPlayBtn.addEventListener("click", () => {
           if (isScalePlaying) stopScalePlayback();
 
-          const randomIdx = Math.floor(Math.random() * currentSequence.length);
-          earTargetNote = currentSequence[randomIdx];
+          const scaleNotes = buildExerciseSequence(currentExerciseKey, directionMode);
+          earTargetNote = scaleNotes[Math.floor(Math.random() * scaleNotes.length)];
 
           audioEngine.playNote(earTargetNote.midi, 0.85);
           earRepeatBtn.disabled = false;
           earFeedback.textContent = "איזה תו שמעת? בחר או נגן על הכינור:";
           earFeedback.className = "text-xs font-bold text-amber-400 min-h-[18px]";
 
-          const uniqueSolfege = [...new Set(currentSequence.map((item) => item.displayLabel))];
+          const uniqueSolfege = [...new Set(scaleNotes.map((item) => item.displayLabel))];
           earOptions.innerHTML = "";
 
           uniqueSolfege.forEach((label) => {
@@ -1679,8 +1947,21 @@
           else startScalePlayback();
         });
 
-        document.getElementById("instrumentToggle").addEventListener("click", () => {
-          audioEngine.instrumentMode = audioEngine.instrumentMode === "violin" ? "piano" : "violin";
+        document.getElementById("instrumentToggle").addEventListener("click", async () => {
+          const next = audioEngine.instrumentMode === "violin" ? "piano" : "violin";
+          if (isScalePlaying) {
+            // Load the other instrument first so the scale continues without a gap.
+            try {
+              await audioEngine.preloadNotes(
+                currentSequence.map((item) => item.midi),
+                next
+              );
+            } catch (error) {
+              console.error(error);
+              return;
+            }
+          }
+          audioEngine.instrumentMode = next;
           updateInstrumentToggle();
         });
 
@@ -1784,26 +2065,29 @@
 
             metroLed.classList.remove("bg-slate-500");
             metroLed.classList.add("bg-amber-400", "animate-pulse");
-            metroBtnText.textContent = "מטרונום פועל";
+            metroBtnText.textContent = I18N[currentLanguage].metroRunning;
             if (!isScalePlaying) startEngineLoop();
           } else {
             metroBtn.classList.remove("border-amber-500", "text-amber-400");
             metroLed.classList.remove("bg-amber-400", "animate-pulse");
             metroLed.classList.add("bg-slate-500");
-            metroBtnText.textContent = "הפעל מטרונום";
+            metroBtnText.textContent = I18N[currentLanguage].metroOn;
             stopEngineLoopIfIdle();
           }
         });
 
         document.getElementById("subdivisionSelect").addEventListener("change", (e) => {
-          subdivision = parseInt(e.target.value, 10);
+          const next = parseInt(e.target.value, 10);
+          // Keep the metronome on the same beat when the note length changes mid-play.
+          globalTickCounter = Math.ceil(globalTickCounter / subdivision) * next;
+          subdivision = next;
           renderSheetMusic();
         });
 
         // 8. כיוון תדר 440/442 הרץ וערכת נושא
         document.getElementById("tuningToggle").addEventListener("click", () => {
           audioEngine.a4Freq = audioEngine.a4Freq === 440 ? 442 : 440;
-          document.getElementById("tuningLabel").textContent = `לה = ${audioEngine.a4Freq} הרץ`;
+          updateTuningLabel();
           audioEngine.updateDronePitch();
         });
 
@@ -1835,6 +2119,7 @@
           instrument: "צליל",
           violin: "כינור",
           piano: "פסנתר",
+          violinCreditPrefix: "דגימות כינור:",
           pianoCreditPrefix: "דגימות פסנתר:",
           pianoCreditBy: "מאת Alexander Holm ·",
           pianoCreditSource: "(דגימות MP3 דרך Tone.js)",
@@ -1864,6 +2149,7 @@
           instrument: "Sound",
           violin: "Violin",
           piano: "Piano",
+          violinCreditPrefix: "Violin samples:",
           pianoCreditPrefix: "Piano samples:",
           pianoCreditBy: "by Alexander Holm ·",
           pianoCreditSource: "(MP3 samples via Tone.js)",
@@ -1893,6 +2179,7 @@
           instrument: "Звук",
           violin: "Скрипка",
           piano: "Пианино",
+          violinCreditPrefix: "Сэмплы скрипки:",
           pianoCreditPrefix: "Сэмплы рояля:",
           pianoCreditBy: "Alexander Holm ·",
           pianoCreditSource: "(MP3-сэмплы через Tone.js)",
@@ -1916,11 +2203,390 @@
         },
       };
 
+      /**
+       * ============================================================================
+       * Live tuner (microphone pitch detection)
+       * ============================================================================
+       */
+      const TUNER_TEXT = {
+        he: {
+          title: "🎤 כיוון חי",
+          start: "הפעל מיקרופון",
+          stop: "עצור",
+          auto: "כל תו",
+          targets: "תו מטרה",
+          string: "מיתר",
+          open: "פתוח",
+          finger: "אצבע",
+          lowFinger: "נמוכה",
+          tooLow: "נמוך מדי",
+          tooHigh: "גבוה מדי",
+          good: "מדויק ✓",
+          cents: "סנט",
+          target: "מטרה",
+          idle: "הפעל את המיקרופון ונגן",
+          listening: "מקשיב… נגן תו",
+          denied: "הגישה למיקרופון נחסמה. אפשר אותה בהגדרות האתר בדפדפן ונסה שוב.",
+          missing: "לא נמצא מיקרופון. חבר מיקרופון ונסה שוב.",
+          failed: "לא ניתן להפעיל את המיקרופון. ודא שאפליקציה אחרת לא משתמשת בו ונסה שוב.",
+          notes: ["דו", "דו♯", "רה", "מי♭", "מי", "פה", "פה♯", "סול", "סול♯", "לה", "סי♭", "סי"],
+        },
+        en: {
+          title: "🎤 Live tuner",
+          start: "Start microphone",
+          stop: "Stop",
+          auto: "Any note",
+          targets: "Target note",
+          string: "String",
+          open: "open",
+          finger: "finger",
+          lowFinger: "low",
+          tooLow: "Too low",
+          tooHigh: "Too high",
+          good: "In tune ✓",
+          cents: "cents",
+          target: "Target",
+          idle: "Start the microphone and play",
+          listening: "Listening… play a note",
+          denied: "Microphone access is blocked. Allow it in your browser's site settings, then try again.",
+          missing: "No microphone found. Connect one, then try again.",
+          failed: "The microphone could not start. Check that no other app is using it, then try again.",
+          notes: ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"],
+        },
+        ru: {
+          title: "🎤 Живой тюнер",
+          start: "Включить микрофон",
+          stop: "Стоп",
+          auto: "Любая нота",
+          targets: "Целевая нота",
+          string: "Струна",
+          open: "открытая",
+          finger: "палец",
+          lowFinger: "низкий",
+          tooLow: "Слишком низко",
+          tooHigh: "Слишком высоко",
+          good: "Точно ✓",
+          cents: "центов",
+          target: "Цель",
+          idle: "Включите микрофон и играйте",
+          listening: "Слушаю… сыграйте ноту",
+          denied: "Доступ к микрофону заблокирован. Разрешите его в настройках сайта и попробуйте снова.",
+          missing: "Микрофон не найден. Подключите его и попробуйте снова.",
+          failed: "Не удалось включить микрофон. Проверьте, не занят ли он другим приложением, и попробуйте снова.",
+          notes: ["До", "До♯", "Ре", "Ми♭", "Ми", "Фа", "Фа♯", "Соль", "Соль♯", "Ля", "Си♭", "Си"],
+        },
+      };
+
+      // Returns the fundamental frequency in Hz, or null for silence and noise.
+      // Uses the normalized square difference function (McLeod pitch method).
+      function detectPitch(samples, sampleRate) {
+        const minLag = Math.floor(sampleRate / 3000);
+        const maxLag = Math.ceil(sampleRate / 120);
+        const size = samples.length - maxLag - 1;
+
+        let mean = 0;
+        for (let i = 0; i < samples.length; i++) mean += samples[i];
+        mean /= samples.length;
+        const x = samples.map((value) => value - mean);
+
+        let headEnergy = 0;
+        for (let i = 0; i < size; i++) headEnergy += x[i] * x[i];
+        if (Math.sqrt(headEnergy / size) < 0.002) return null;
+
+        const nsdf = new Float32Array(maxLag + 2);
+        let lagEnergy = headEnergy;
+        for (let lag = 0; lag < nsdf.length; lag++) {
+          let correlation = 0;
+          for (let i = 0; i < size; i++) correlation += x[i] * x[i + lag];
+          nsdf[lag] = (2 * correlation) / (headEnergy + lagEnergy || 1);
+          if (lag + size < x.length) lagEnergy += x[lag + size] ** 2 - x[lag] ** 2;
+        }
+
+        // Keep the highest point of each positive hump after the first zero crossing.
+        const peaks = [];
+        let lag = 1;
+        while (lag <= maxLag && nsdf[lag] > 0) lag++;
+        let best = 0;
+        for (; lag <= maxLag; lag++) {
+          if (nsdf[lag] > 0 && nsdf[lag] > nsdf[best || lag - 1]) best = lag;
+          if (nsdf[lag] <= 0 && best) {
+            peaks.push(best);
+            best = 0;
+          }
+        }
+        if (best && best < maxLag) peaks.push(best);
+
+        const strongest = Math.max(0, ...peaks.map((peak) => nsdf[peak]));
+        if (strongest < 0.85) return null;
+        const first = peaks.find((peak) => peak >= minLag && nsdf[peak] >= strongest * 0.92);
+        if (!first) return null;
+
+        const refine = (peak) => {
+          const [a, b, c] = [nsdf[peak - 1], nsdf[peak], nsdf[peak + 1]];
+          const curve = a - 2 * b + c;
+          return curve < 0 ? peak + (a - c) / (2 * curve) : peak;
+        };
+
+        // Measuring across several periods makes high notes more precise.
+        let period = refine(first);
+        for (let count = 2; (count + 0.5) * period < maxLag; count++) {
+          let peak = Math.round(count * period);
+          while (nsdf[peak + 1] > nsdf[peak] && peak < maxLag) peak++;
+          while (nsdf[peak - 1] > nsdf[peak]) peak--;
+          const next = refine(peak) / count;
+          if (nsdf[peak] < 0.8 || Math.abs(next / period - 1) > 0.02) break;
+          period = next;
+        }
+        return sampleRate / period;
+      }
+
+      const DIAL_SWEEP = 125; // degrees from the top to each end of the dial
+
+      function dialPoint(angle, radius) {
+        const radians = (angle * Math.PI) / 180;
+        return `${(200 + radius * Math.sin(radians)).toFixed(2)} ${(200 - radius * Math.cos(radians)).toFixed(2)}`;
+      }
+
+      function dialArc(from, to) {
+        const [start, end] = from < to ? [from, to] : [to, from];
+        return `M ${dialPoint(start, 166)} A 166 166 0 ${end - start > 180 ? 1 : 0} 1 ${dialPoint(end, 166)}`;
+      }
+
+      const tuner = {
+        ctx: null,
+        stream: null,
+        analyser: null,
+        buffer: null,
+        timer: 0,
+        request: 0,
+        state: "off", // 'off' | 'starting' | 'on'
+        target: null, // MIDI number of a chosen string, or null for the nearest note
+        note: null,
+        recent: [],
+        frequency: null,
+        lastHeard: 0,
+        error: null,
+
+        async start() {
+          const request = ++this.request;
+          this.state = "starting";
+          this.error = null;
+          this.render();
+          let stream;
+          try {
+            if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone API unavailable");
+            // Voice processing distorts sustained notes, so it is switched off.
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+            });
+            if (request !== this.request) {
+              stream.getTracks().forEach((track) => track.stop());
+              return;
+            }
+            this.stream = stream;
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            this.analyser = this.ctx.createAnalyser();
+            this.analyser.fftSize = 4096;
+            this.buffer = new Float32Array(this.analyser.fftSize);
+            const mute = this.ctx.createGain();
+            mute.gain.value = 0;
+            this.ctx.createMediaStreamSource(stream).connect(this.analyser);
+            this.analyser.connect(mute);
+            mute.connect(this.ctx.destination);
+            stream.getAudioTracks()[0].addEventListener("ended", () => {
+              if (this.stream === stream) this.stop("failed");
+            });
+            await this.ctx.resume();
+            if (request !== this.request) return;
+            this.state = "on";
+            this.render();
+            this.timer = setInterval(() => this.tick(), 40);
+          } catch (error) {
+            if (request !== this.request) return;
+            console.warn(error);
+            this.stop(error.name === "NotAllowedError" ? "denied" : error.name === "NotFoundError" ? "missing" : "failed");
+          }
+        },
+
+        stop(error = null) {
+          this.request++;
+          clearInterval(this.timer);
+          this.stream?.getTracks().forEach((track) => track.stop());
+          this.ctx?.close();
+          this.stream = this.ctx = this.analyser = null;
+          this.state = "off";
+          this.error = error;
+          this.clearPitch();
+          this.render();
+        },
+
+        clearPitch() {
+          this.recent = [];
+          this.frequency = null;
+          this.note = null;
+        },
+
+        tick() {
+          this.analyser.getFloatTimeDomainData(this.buffer);
+          this.hear(detectPitch(this.buffer, this.ctx.sampleRate), performance.now());
+        },
+
+        hear(frequency, time) {
+          if (frequency) {
+            // A new note replaces the history; one stray reading does not move the needle.
+            const previous = this.recent[this.recent.length - 1];
+            if (previous && Math.abs(1200 * Math.log2(frequency / previous)) > 80) this.recent = [];
+            this.recent.push(frequency);
+            if (this.recent.length > 5) this.recent.shift();
+            if (this.recent.length < 2) return;
+            this.frequency = [...this.recent].sort((a, b) => a - b)[Math.floor(this.recent.length / 2)];
+            this.lastHeard = time;
+            this.render();
+          } else if (this.frequency && time - this.lastHeard > 1000) {
+            this.clearPitch();
+            this.render();
+          }
+        },
+
+        setTarget(midi) {
+          this.target = midi;
+          this.note = null;
+          this.renderScale();
+          this.render();
+        },
+
+        // Dial angle for a distance in cents. A chosen string can start far off,
+        // so its dial covers four semitones and gives more room near the target.
+        angle(cents) {
+          const ratio = Math.min(1, Math.abs(cents) / (this.target === null ? 50 : 400));
+          return Math.sign(cents) * (this.target === null ? ratio : Math.sqrt(ratio)) * DIAL_SWEEP;
+        },
+
+        // First-position string and finger, such as "String A · finger 1".
+        fingerText(midi) {
+          if (midi < 55 || midi > 83) return "";
+          const t = TUNER_TEXT[currentLanguage];
+          const open = [76, 69, 62, 55].find((string) => string <= midi);
+          const [finger, low] = [[0], [1, true], [1], [2, true], [2], [3], [4, true], [4]][midi - open];
+          const place = finger === 0 ? t.open : `${t.finger} ${finger}${low ? ` (${t.lowFinger})` : ""}`;
+          return `${t.string} ${t.notes[open % 12]} · ${place}`;
+        },
+
+        showNote(element, midi) {
+          const name = TUNER_TEXT[currentLanguage].notes[midi % 12];
+          const octave = document.createElement("span");
+          octave.className = "tuner-octave";
+          octave.textContent = Math.floor(midi / 12) - 1;
+          element.replaceChildren(name, octave);
+          element.classList.toggle("is-long", name.length > 4);
+        },
+
+        renderScale() {
+          const cents = this.target === null ? [10, 20, 30, 40, 50] : [10, 50, 100, 200, 300, 400];
+          document.getElementById("tunerTicks").innerHTML = [0, ...cents, ...cents.map((value) => -value)]
+            .map((value) => {
+              const [x1, y1] = dialPoint(this.angle(value), 146).split(" ");
+              const [x2, y2] = dialPoint(this.angle(value), value === 0 ? 130 : 138).split(" ");
+              return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+            })
+            .join("");
+          document.getElementById("tunerTrack").setAttribute("d", dialArc(-DIAL_SWEEP, DIAL_SWEEP));
+          document.getElementById("tunerZone").setAttribute("d", dialArc(this.angle(-5), this.angle(5)));
+        },
+
+        render() {
+          const t = TUNER_TEXT[currentLanguage];
+          const el = (id) => document.getElementById(id);
+          const on = this.state !== "off";
+
+          setText("tunerTitle", t.title);
+          setText("tunerStartBtn", on ? t.stop : t.start);
+          el("tunerStartBtn").classList.toggle("is-on", on);
+          el("tunerTargets").setAttribute("aria-label", t.targets);
+          document.querySelectorAll(".tuner-target").forEach((button) => {
+            const midi = button.dataset.midi ? Number(button.dataset.midi) : null;
+            if (midi === null) button.textContent = t.auto;
+            else this.showNote(button.firstElementChild, midi);
+            button.setAttribute("aria-pressed", String(midi === this.target));
+          });
+          el("tunerError").hidden = !this.error;
+          setText("tunerError", this.error ? t[this.error] : "");
+
+          let target = this.target;
+          let heardMidi = null;
+          if (this.frequency) {
+            const exact = 69 + 12 * Math.log2(this.frequency / audioEngine.a4Freq);
+            heardMidi = Math.round(exact);
+            // Hold the current note slightly past the halfway point so it does not flicker.
+            if (this.note === null || Math.abs(exact - this.note) > 0.6) this.note = heardMidi;
+            if (target === null) target = heardMidi = this.note;
+          }
+          setText(
+            "tunerTargetLine",
+            target === null
+              ? ""
+              : `${t.target}: ${t.notes[target % 12]}${Math.floor(target / 12) - 1} · \u2066${audioEngine.midiToFreq(target).toFixed(1)} Hz\u2069`
+          );
+          setText("tunerFinger", target === null ? "" : this.fingerText(target));
+
+          const hasPitch = this.frequency !== null;
+          el("tunerNeedle").style.display = el("tunerArc").style.display = hasPitch ? "" : "none";
+          if (!hasPitch) {
+            el("tunerDial").dataset.state = "idle";
+            setText("tunerNote", "—");
+            setText("tunerHz", "— Hz");
+            setText("tunerStatus", this.state === "on" ? t.listening : t.idle);
+            return;
+          }
+
+          const cents = 1200 * Math.log2(this.frequency / audioEngine.midiToFreq(target));
+          const distance = Math.abs(cents);
+          const angle = this.angle(cents);
+          el("tunerDial").dataset.state = distance <= 5 ? "good" : distance <= 20 ? "near" : "far";
+          el("tunerNeedle").style.transform = `rotate(${angle}deg)`;
+          el("tunerArc").setAttribute("d", dialArc(0, angle));
+          this.showNote(el("tunerNote"), heardMidi);
+          setText("tunerHz", `${this.frequency.toFixed(1)} Hz`);
+          const amount = `\u2066${cents > 0 ? "+" : "−"}${Math.round(distance)}\u2069 ${t.cents}`;
+          setText("tunerStatus", distance <= 5 ? t.good : `${cents < 0 ? t.tooLow : t.tooHigh} · ${amount}`);
+        },
+
+        setup() {
+          [null, 55, 62, 69, 76].forEach((midi) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "tuner-target inset-box";
+            if (midi !== null) {
+              button.dataset.midi = midi;
+              button.appendChild(document.createElement("span"));
+            }
+            button.addEventListener("click", () => this.setTarget(midi));
+            document.getElementById("tunerTargets").appendChild(button);
+          });
+          this.renderScale();
+          document.getElementById("tunerStartBtn").addEventListener("click", () => {
+            if (this.state === "off") this.start();
+            else this.stop();
+          });
+          document.getElementById("tuningToggle").addEventListener("click", () => this.render());
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && this.state === "on") this.ctx.resume();
+          });
+        },
+      };
+
+      tuner.setup();
+
       function setText(elementId, text) {
         const element = document.getElementById(elementId);
         if (element) {
           element.textContent = text;
         }
+      }
+
+      function updateTuningLabel() {
+        const name = { he: "לה", en: "A", ru: "ля" }[currentLanguage];
+        setText("tuningLabel", `${name} = ${audioEngine.a4Freq} Hz`);
       }
 
       function updateInstrumentToggle() {
@@ -1943,10 +2609,8 @@
         if (subtitle) subtitle.textContent = t.subtitle;
 
         const tuningToggle = document.getElementById("tuningToggle");
-        if (tuningToggle)
-          tuningToggle.innerHTML = `<span>🎵 ${t.tuning}</span><span id="tuningLabel" class="text-amber-400">${
-            lang === "he" ? "לה" : lang === "ru" ? "ля" : "A"
-          } = ${audioEngine.a4Freq} Hz</span>`;
+        if (tuningToggle) tuningToggle.innerHTML = `<span>🎵 ${t.tuning}</span><span id="tuningLabel" class="text-amber-400"></span>`;
+        updateTuningLabel();
         setText("themeToggle", `🌓 ${t.theme}`);
         updateInstrumentToggle();
         setText("playText", isScalePlaying ? t.stopScale : t.playScale);
@@ -1959,9 +2623,12 @@
         setText("metroBtnText", isStandaloneMetroOn ? t.metroRunning : t.metroOn);
         setText("earPlayBtn", `🔊 ${t.earPlay}`);
         setText("earRepeatBtn", `🔁 ${t.earRepeat}`);
+        setText("violinCreditPrefix", t.violinCreditPrefix);
         setText("pianoCreditPrefix", t.pianoCreditPrefix);
         setText("pianoCreditBy", t.pianoCreditBy);
         setText("pianoCreditSource", t.pianoCreditSource);
+
+        tuner.render();
 
         const exerciseNames = {
           en: ["G Major", "G Natural Minor", "G Harmonic Minor", "G Melodic Minor", "G Major Arpeggio", "G Minor Arpeggio"],
@@ -1982,13 +2649,6 @@
         renderFingerboard();
         selectExercise(currentExerciseKey);
       }
-
-      document.querySelectorAll(".lang-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const lang = btn.dataset.lang;
-          applyLanguage(lang);
-        });
-      });
 
       applyLanguage(currentLanguage);
     </script>

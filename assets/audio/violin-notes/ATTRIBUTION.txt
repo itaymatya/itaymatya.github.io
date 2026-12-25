@@ -1,0 +1,7 @@
+Violin recordings: University of Iowa Electronic Music Studios, Musical Instrument Samples
+https://theremin.music.uiowa.edu/MISviolin2012.html
+Performer: Leonid Iogansen (2011). The studio states that the recordings "may be downloaded
+and used for any projects, without restrictions".
+
+Changes: one note per file, pitch corrected to equal temperament at A4 = 440 Hz,
+volume evened out, low rumble removed, and encoded as MP3.
