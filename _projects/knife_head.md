@@ -1,7 +1,6 @@
 ---
 layout: page
 title: Knife Head — Printed Replacement Body
-category: work
 description: Repaired a broken knife by printing a new handle/body and sharpening the separated blade to create a useful tool again.
 img: assets/img/knife head fix/thumbnail.jpeg
 importance: 2

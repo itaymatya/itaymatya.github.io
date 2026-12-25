@@ -1,11 +1,11 @@
 {
   "basics": {
     "name": "Itay Matya",
-    "label": "Mechanical Engineering Student",
+    "label": "Mechanical Engineering Student – 4 semesters remaining",
     "email": "itaymatya@gmail.com",
     "phone": "+972503401023",
     "url": "",
-    "summary": "Second-year Mechanical Engineering student at Tel Aviv University with strong skills in SolidWorks, problem-solving, and analytical thinking. Quick learner and team player with hands-on experience in mechanical systems, field operations, and construction.",
+    "summary": "Third-year Mechanical Engineering student at Tel Aviv University seeking a student position in mechanical / electrical engineering. Systems Engineer on the TAUVER IL Mars rover, in charge of the robotic arm, drone and science-lab teams. 1st place, 2025 Defense Tech hackathon; CSWA-certified.",
     "location": {
       "address": "Shabazi 12",
       "postalCode": "",
@@ -16,13 +16,16 @@
     "profiles": [
       {
         "network": "LinkedIn",
+        "username": "itay-matya-996149218",
+        "url": "https://www.linkedin.com/in/itay-matya-996149218/"
+      },
+      {
+        "network": "GitHub",
         "username": "itaymatya",
-        "url": "https://www.linkedin.com/in/itaymatya"
+        "url": "https://github.com/itaymatya"
       }
     ]
   },
-  "work": [],
-  "volunteer": [],
   "education": [
     {
       "institution": "Tel Aviv University",
@@ -31,36 +34,121 @@
       "startDate": "2024-10-01",
       "endDate": "2028-10-01",
       "score": "84",
-      "summary": "Expected graduation: October 2028. Graphical engineering / CAD grade: 99."
+      "highlights": ["3rd year, 4 semesters remaining. Expected graduation: October 2028", "GPA: 84 | Engineering Graphics (CAD): 99"],
+      "courses": ["Robotics", "Control Theory", "Heat Transfer", "Solid Mechanics", "Statics & Dynamics", "Thermodynamics", "Fluid Mechanics"]
     },
     {
       "institution": "Begin High School",
-      "area": "High School Diploma (Full Matriculation)",
+      "area": "Full Matriculation Certificate",
       "studyType": "High School",
-      "startDate": "2017-01-01",
-      "endDate": "2017-12-31",
-      "summary": "Full Matriculation Certificate. 5 units in Mathematics, English, Chemistry, Physics."
-    }
-  ],
-  "military_service": [
-    {
-      "organization": "IDF - Infantry",
-      "position": "Soldier",
-      "startDate": "2018-03-01",
-      "endDate": "2020-11-01",
-      "summary": "Completed mandatory service in the infantry (Mar 2018 - Nov 2020)."
+      "startDate": "2017",
+      "endDate": "2017",
+      "highlights": ["5 units in Mathematics, English, Chemistry, Physics"]
     }
   ],
   "skills": [
     {
-      "name": "Mechanical / CAD",
-      "level": "Intermediate",
-      "keywords": ["SolidWorks", "CAD", "Graphical Engineering"]
+      "name": "Technical skills",
+      "keywords": ["SolidWorks (CSWA)", "3D Printing", "Python (basic)", "Arduino, ESP32, NVIDIA Jetson", "Linux", "C/C++ (basic)", "MS Excel"]
     },
     {
-      "name": "General",
-      "level": "Good",
-      "keywords": ["Problem-solving", "Analytical thinking", "Teamwork", "Field operations", "Construction"]
+      "name": "Self-taught (personal projects)",
+      "keywords": [
+        "Prototyping",
+        "PID tuning",
+        "Arduino/ESP",
+        "Soldering & electronics troubleshooting",
+        "Electronics wiring diagrams (EasyEDA)",
+        "Communication protocols",
+        "Real-time operating systems (Linux)"
+      ]
+    }
+  ],
+  "volunteer": [
+    {
+      "organization": "TAUVER IL",
+      "position": "Systems Engineer (2nd year)",
+      "url": "https://www.tauveril.com/",
+      "highlights": [
+        "In charge of the Robotic Arm (manipulator), Drone and Science Lab teams of a Mars rover built for the European Rover Challenge",
+        "First year in the design & mobility team"
+      ]
+    },
+    {
+      "organization": "TAUHACK",
+      "position": "1st place, 2025 Defense Tech Summit hackathon",
+      "url": "https://www.hacktau.info/defense2025"
+    },
+    {
+      "position": "Academic Tutor",
+      "highlights": ["Mentored 17 first-year engineering students through their first semester"]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Adding PID control to espresso machine",
+      "url": "https://itaymatya.github.io/projects/adding_pid_and_pressure_control_to_espresso_machine/",
+      "highlights": [
+        "Retrofitted closed-loop PID temperature control: thermocouple, REX-C100 controller, SSR-driven heater",
+        "Designed SolidWorks panel enclosure, added pressure regulation & gauge, debugged 240V wiring"
+      ]
+    },
+    {
+      "name": "3-DOF Robotic Arm Prototype & Motion Control Platform",
+      "url": "https://itaymatya.github.io/projects/xbox_remote_to_stepper/",
+      "highlights": [
+        "Designed and programmed a 3-axis stepper motion platform (Arduino Uno, USB Host Shield over SPI, CNC shield & drivers) driven in real time by a wireless Xbox controller"
+      ]
+    }
+  ],
+  "work": [
+    {
+      "position": "Control Room Operator",
+      "startDate": "2023-02-01",
+      "endDate": "2024-03-01",
+      "highlights": [
+        "Monitored centralized control systems and telemetry for multi-site operations, handling real-time technical alerts and incident reporting"
+      ]
+    },
+    {
+      "position": "Metro Motor",
+      "startDate": "2021-10-01",
+      "endDate": "2022-03-01",
+      "highlights": ["Managed mechanical parts inventory and supply chain tracking using SAP WMS"]
+    },
+    {
+      "position": "Construction Assistant",
+      "startDate": "2020-12-01",
+      "endDate": "2021-05-01",
+      "highlights": ["Built pergolas, wooden decks and garden structures (government-supported reintegration program)"]
+    },
+    {
+      "position": "Belko LED",
+      "startDate": "2017",
+      "endDate": "2017",
+      "highlights": [
+        "Assembled and wired aluminum lighting fixtures and electro-mechanical control units",
+        "Performed precision soldering of electronic components, harness routing, and quality assurance"
+      ]
+    }
+  ],
+  "military_service": [
+    {
+      "organization": "IDF, Field Engineering",
+      "position": "Combat Sapper",
+      "startDate": "2018-03-01",
+      "endDate": "2020-11-01",
+      "highlights": [
+        "Honorable discharge",
+        "Combat sapper on the front lines; commanded a combat squad under high-pressure scenarios (leadership, technical problem-solving, team coordination)",
+        "Reserve service: active combat deployment for 200 days following the Oct-7 events"
+      ]
+    }
+  ],
+  "certificates": [
+    {
+      "name": "SolidWorks Associate (CSWA)",
+      "issuer": "Dassault Systèmes"
     }
   ],
   "languages": [
@@ -70,12 +158,10 @@
     },
     {
       "language": "English",
-      "fluency": "Excellent"
+      "fluency": "High proficiency, written and spoken"
     }
   ],
-  "projects": [],
   "awards": [],
   "publications": [],
-  "certificates": [],
   "references": []
 }

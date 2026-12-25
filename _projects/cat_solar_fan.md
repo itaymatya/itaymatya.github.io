@@ -1,7 +1,6 @@
 ---
 layout: page
 title: Cat Solar Fan
-category: work
 description: Building and revising a solar-powered fan for a cat, from first prototype to improved version with a more powerful panel and better placement.
 img: assets/img/cat solar fan/2.jpg
 category: fun

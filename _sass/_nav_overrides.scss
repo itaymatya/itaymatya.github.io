@@ -2,7 +2,6 @@
 
 .navbar-nav a.nav-link[href*="project"],
 .navbar-nav .nav-item a[href*="project"],
-a.nav-link[href*="project"],
 .navbar .nav-link[href*="project"] {
   background-color: #6f42c1 !important;
   color: #ffffff !important;
@@ -28,7 +27,6 @@ a.nav-link[href*="project"],
 // Hover states
 .navbar-nav a.nav-link[href*="project"]:hover,
 .navbar-nav .nav-item a[href*="project"]:hover,
-a.nav-link[href*="project"]:hover,
 .navbar .nav-link[href*="project"]:hover {
   background-color: #5a32a3 !important;
   color: #ffffff !important;

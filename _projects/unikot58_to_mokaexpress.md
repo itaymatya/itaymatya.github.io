@@ -1,7 +1,6 @@
 ---
 layout: page
 title: Unikot58 → MokaExpress (3‑cup)
-category: work
 description: Adapted the Unikot 58mm planetary gear wdt tool (original by Brian Quan) to work as a distribution/mixing tool for a 3‑cup MokaExpress moka pot. Show CAD challenges and the final adaptation.
 img: assets/img/unikot58 to mokaexpress 3 cup/thumbnail.jpg
 importance: 2
@@ -71,12 +70,6 @@ Final printed parts ready for mounting; the next section shows motion and cleara
   <div class="col-sm mt-3 mt-md-0">
     <video controls width="100%" preload="metadata">
       <source src="/assets/img/unikot58 to mokaexpress 3 cup/10.mp4" type="video/mp4">
-      Your browser does not support the video tag.
-    </video>
-  </div>
-  <div class="col-sm mt-3 mt-md-0">
-    <video controls width="100%" preload="metadata">
-      <source src="/assets/img/unikot58 to mokaexpress 3 cup/4.mp4" type="video/mp4">
       Your browser does not support the video tag.
     </video>
   </div>
